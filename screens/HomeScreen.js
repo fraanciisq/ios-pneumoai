@@ -1,11 +1,91 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as ImagePicker from 'expo-image-picker';
 
 export default function HomeScreen() {
-  const handleUpload = () => {
-    // We'll implement this in Week 2
-    alert('Image upload coming in Week 2!');
+  const [selectedImage, setSelectedImage] = useState(null);
+
+  const requestPermissions = async () => {
+    const cameraPermission = await ImagePicker.requestCameraPermissionsAsync();
+    const galleryPermission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    
+    return cameraPermission.status === 'granted' && galleryPermission.status === 'granted';
+  };
+
+  const showImageOptions = () => {
+    Alert.alert(
+      'Select X-Ray Image',
+      'Choose how you want to upload your chest X-ray',
+      [
+        {
+          text: 'Take Photo',
+          onPress: handleTakePhoto,
+        },
+        {
+          text: 'Choose from Gallery',
+          onPress: handleChooseFromGallery,
+        },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
+  const handleTakePhoto = async () => {
+    const hasPermission = await requestPermissions();
+    
+    if (!hasPermission) {
+      Alert.alert('Permission Required', 'Please grant camera permissions to take photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0].uri);
+    }
+  };
+
+  const handleChooseFromGallery = async () => {
+    const hasPermission = await requestPermissions();
+    
+    if (!hasPermission) {
+      Alert.alert('Permission Required', 'Please grant gallery permissions to select photos');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0].uri);
+    }
+  };
+
+  const handleAnalyze = () => {
+    if (!selectedImage) {
+      Alert.alert('No Image', 'Please select an X-ray image first');
+      return;
+    }
+    // We'll implement AI analysis in Week 3
+    Alert.alert('Coming Soon', 'AI analysis will be implemented in Week 3!');
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedImage(null);
   };
 
   return (
@@ -30,83 +110,133 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Main Upload Button */}
-        <TouchableOpacity 
-          style={styles.uploadButton}
-          onPress={handleUpload}
-          activeOpacity={0.8}
-        >
-          <LinearGradient
-            colors={['#0066CC', '#0052A3']}
-            style={styles.uploadButtonGradient}
+        {/* Image Preview or Upload Button */}
+        {selectedImage ? (
+          <View style={styles.imagePreviewContainer}>
+            <Text style={styles.previewTitle}>Selected X-Ray Image</Text>
+            <View style={styles.imageWrapper}>
+              <Image 
+                source={{ uri: selectedImage }} 
+                style={styles.previewImage}
+                resizeMode="contain"
+              />
+            </View>
+            
+            <View style={styles.imageActions}>
+              <TouchableOpacity 
+                style={styles.changeImageButton}
+                onPress={showImageOptions}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.changeImageText}>📷 Change Image</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={styles.removeImageButton}
+                onPress={handleRemoveImage}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.removeImageText}>🗑️ Remove</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Analyze Button */}
+            <TouchableOpacity 
+              style={styles.analyzeButton}
+              onPress={handleAnalyze}
+              activeOpacity={0.8}
+            >
+              <LinearGradient
+                colors={['#00CC66', '#00A352']}
+                style={styles.analyzeButtonGradient}
+              >
+                <Text style={styles.analyzeIcon}>🤖</Text>
+                <Text style={styles.analyzeButtonText}>Analyze X-Ray</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity 
+            style={styles.uploadButton}
+            onPress={showImageOptions}
+            activeOpacity={0.8}
           >
-            <Text style={styles.uploadIcon}>📷</Text>
-            <Text style={styles.uploadButtonText}>Upload Chest X-Ray</Text>
-            <Text style={styles.uploadButtonSubtext}>Tap to select image</Text>
-          </LinearGradient>
-        </TouchableOpacity>
+            <LinearGradient
+              colors={['#0066CC', '#0052A3']}
+              style={styles.uploadButtonGradient}
+            >
+              <Text style={styles.uploadIcon}>📷</Text>
+              <Text style={styles.uploadButtonText}>Upload Chest X-Ray</Text>
+              <Text style={styles.uploadButtonSubtext}>Tap to select image</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
 
         {/* Info Cards */}
-        <View style={styles.infoSection}>
-          <View style={styles.infoCard}>
-            <Text style={styles.infoIcon}>🤖</Text>
-            <Text style={styles.infoTitle}>AI Analysis</Text>
-            <Text style={styles.infoText}>
-              Advanced machine learning model trained on thousands of chest X-rays
-            </Text>
-          </View>
+        {!selectedImage && (
+          <>
+            <View style={styles.infoSection}>
+              <View style={styles.infoCard}>
+                <Text style={styles.infoIcon}>🤖</Text>
+                <Text style={styles.infoTitle}>AI Analysis</Text>
+                <Text style={styles.infoText}>
+                  Advanced machine learning model trained on thousands of chest X-rays
+                </Text>
+              </View>
 
-          <View style={styles.infoCard}>
-            <Text style={styles.infoIcon}>⚡</Text>
-            <Text style={styles.infoTitle}>Fast Results</Text>
-            <Text style={styles.infoText}>
-              Get analysis results in seconds, not days
-            </Text>
-          </View>
+              <View style={styles.infoCard}>
+                <Text style={styles.infoIcon}>⚡</Text>
+                <Text style={styles.infoTitle}>Fast Results</Text>
+                <Text style={styles.infoText}>
+                  Get analysis results in seconds, not days
+                </Text>
+              </View>
 
-          <View style={styles.infoCard}>
-            <Text style={styles.infoIcon}>🔒</Text>
-            <Text style={styles.infoTitle}>Private & Secure</Text>
-            <Text style={styles.infoText}>
-              Your images are processed securely and not stored
-            </Text>
-          </View>
-        </View>
+              <View style={styles.infoCard}>
+                <Text style={styles.infoIcon}>🔒</Text>
+                <Text style={styles.infoTitle}>Private & Secure</Text>
+                <Text style={styles.infoText}>
+                  Your images are processed securely and not stored
+                </Text>
+              </View>
+            </View>
 
-        {/* How it Works */}
-        <View style={styles.howItWorksSection}>
-          <Text style={styles.sectionTitle}>How It Works</Text>
-          
-          <View style={styles.stepContainer}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>1</Text>
-            </View>
-            <View style={styles.stepContent}>
-              <Text style={styles.stepTitle}>Upload X-Ray</Text>
-              <Text style={styles.stepText}>Take a photo or select from gallery</Text>
-            </View>
-          </View>
+            {/* How it Works */}
+            <View style={styles.howItWorksSection}>
+              <Text style={styles.sectionTitle}>How It Works</Text>
+              
+              <View style={styles.stepContainer}>
+                <View style={styles.stepNumber}>
+                  <Text style={styles.stepNumberText}>1</Text>
+                </View>
+                <View style={styles.stepContent}>
+                  <Text style={styles.stepTitle}>Upload X-Ray</Text>
+                  <Text style={styles.stepText}>Take a photo or select from gallery</Text>
+                </View>
+              </View>
 
-          <View style={styles.stepContainer}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>2</Text>
-            </View>
-            <View style={styles.stepContent}>
-              <Text style={styles.stepTitle}>AI Analysis</Text>
-              <Text style={styles.stepText}>Our model analyzes the image</Text>
-            </View>
-          </View>
+              <View style={styles.stepContainer}>
+                <View style={styles.stepNumber}>
+                  <Text style={styles.stepNumberText}>2</Text>
+                </View>
+                <View style={styles.stepContent}>
+                  <Text style={styles.stepTitle}>AI Analysis</Text>
+                  <Text style={styles.stepText}>Our model analyzes the image</Text>
+                </View>
+              </View>
 
-          <View style={styles.stepContainer}>
-            <View style={styles.stepNumber}>
-              <Text style={styles.stepNumberText}>3</Text>
+              <View style={styles.stepContainer}>
+                <View style={styles.stepNumber}>
+                  <Text style={styles.stepNumberText}>3</Text>
+                </View>
+                <View style={styles.stepContent}>
+                  <Text style={styles.stepTitle}>View Results</Text>
+                  <Text style={styles.stepText}>Get detailed findings and recommendations</Text>
+                </View>
+              </View>
             </View>
-            <View style={styles.stepContent}>
-              <Text style={styles.stepTitle}>View Results</Text>
-              <Text style={styles.stepText}>Get detailed findings and recommendations</Text>
-            </View>
-          </View>
-        </View>
+          </>
+        )}
 
         {/* Bottom Warning */}
         <View style={styles.warningBox}>
@@ -196,6 +326,80 @@ const styles = StyleSheet.create({
   uploadButtonSubtext: {
     fontSize: 14,
     color: '#E0F0FF',
+  },
+  imagePreviewContainer: {
+    marginBottom: 30,
+  },
+  previewTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+    marginBottom: 15,
+  },
+  imageWrapper: {
+    backgroundColor: '#000000',
+    borderRadius: 15,
+    overflow: 'hidden',
+    marginBottom: 15,
+  },
+  previewImage: {
+    width: '100%',
+    height: 400,
+  },
+  imageActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 15,
+  },
+  changeImageButton: {
+    flex: 1,
+    backgroundColor: '#0066CC',
+    paddingVertical: 15,
+    borderRadius: 10,
+    marginRight: 10,
+  },
+  changeImageText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  removeImageButton: {
+    flex: 1,
+    backgroundColor: '#FF4444',
+    paddingVertical: 15,
+    borderRadius: 10,
+  },
+  removeImageText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  analyzeButton: {
+    borderRadius: 15,
+    overflow: 'hidden',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+  },
+  analyzeButtonGradient: {
+    paddingVertical: 20,
+    paddingHorizontal: 30,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  analyzeIcon: {
+    fontSize: 30,
+    marginRight: 10,
+  },
+  analyzeButtonText: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
   },
   infoSection: {
     marginBottom: 30,
